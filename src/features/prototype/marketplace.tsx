@@ -1,3 +1,4 @@
+import { usePostHog } from "@posthog/react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Users, MapPin, BriefcaseBusiness, Bookmark } from "lucide-react";
@@ -98,6 +99,7 @@ function LocalMap({ jobs }: { jobs: JobWithCompany[] }) {
 }
 export function JobsPage() {
   const { state } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state);
   const [params, setParams] = useSearchParams();
   const filters = parseJobFilters(Object.fromEntries(params));
@@ -141,12 +143,17 @@ export function JobsPage() {
     const data = new FormData(e.currentTarget);
     const next = new URLSearchParams(params);
     next.delete("page");
-    for (const key of ["query", "location"]) {
-      const value = String(data.get(key) ?? "").trim();
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
+    const query = String(data.get("query") ?? "").trim();
+    const location = String(data.get("location") ?? "").trim();
+    if (query) next.set("query", query);
+    else next.delete("query");
+    if (location) next.set("location", location);
+    else next.delete("location");
     setParams(next);
+    posthog?.capture("job_search_submitted", {
+      has_query: Boolean(query),
+      has_location: Boolean(location),
+    });
   }
   const locations = [...new Set(all.flatMap((x) => x.locations))];
   return (

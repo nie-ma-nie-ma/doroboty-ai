@@ -1,3 +1,4 @@
+import { usePostHog } from "@posthog/react";
 import { useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -17,6 +18,7 @@ export function downloadText(name: string, text: string, type = "application/jso
 }
 export function SettingsPage() {
   const { state, reset, importState, original } = usePrototype();
+  const posthog = usePostHog();
   const [pending, setPending] = useState<"reset" | "import" | null>(null);
   const [raw, setRaw] = useState("");
   const [error, setError] = useState("");
@@ -58,7 +60,10 @@ export function SettingsPage() {
         <div className="flex flex-wrap gap-3">
           <Button
             variant="outline"
-            onClick={() => downloadText("doroboty-scenariusz.json", serializeState(state))}
+            onClick={() => {
+              downloadText("doroboty-scenariusz.json", serializeState(state));
+              posthog?.capture("scenario_data_exported");
+            }}
           >
             Eksportuj dane
           </Button>
